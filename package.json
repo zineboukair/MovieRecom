@@ -1,0 +1,24 @@
+{
+  "name": "movierecom",
+  "version": "2.0.0",
+  "description": "MovieRecom - Plateforme de recommandation de films (MongoDB + TMDB)",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js",
+    "stats": "node backend/scripts/computeStats.js",
+    "import:mongo": "node backend/scripts/importMongo.js"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "csv-parse": "^6.1.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0",
+    "mongoose": "^9.13.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
