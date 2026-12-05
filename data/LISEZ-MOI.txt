@@ -1,3 +1,0 @@
-Placez ici les 4 fichiers de MovieLens Latest Small :
-movies.csv, ratings.csv, tags.csv, links.csv
-(https://grouplens.org/datasets/movielens/latest/)
