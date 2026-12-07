@@ -432,7 +432,7 @@ function viewEvaluate() {
         <p class="sub">Choisissez un utilisateur, un film et attribuez une note de 0,5 à 5.</p>
         <div class="eval-layout">
             <div class="panel">
-                <h3>Nouvelle évaluation</h3>
+                <h3 id="eTitle">Nouvelle évaluation</h3>
                 <label>Utilisateur</label>
                 <select class="input" id="eUser">${state.users.map(u => `<option value="${u}" ${u === state.userId ? "selected" : ""}>Utilisateur ${u}</option>`).join("")}</select>
 
@@ -473,16 +473,27 @@ function viewEvaluate() {
                 <span>${esc(m.title)} <small style="color:var(--muted)">${m.year ?? ""}</small></span></div>`).join("") || `<div class="suggest-item">Aucun résultat</div>`;
             list.hidden = false;
             list.querySelectorAll("[data-i]").forEach(el => el.onclick = () => {
-                picked = movies[el.dataset.i];
                 list.hidden = true;
                 $("#eMovie").value = "";
-                $("#ePicked").innerHTML = `<div class="picked">${picked.posterUrl ? `<img src="${picked.posterUrl}" alt="">` : ""}<div><strong>${esc(picked.title)}</strong><br><small style="color:var(--muted)">${picked.year ?? ""} · ${esc(picked.genres.join(", "))}</small></div></div>`;
-                const existing = $("#eUser").value == state.userId ? state.ratings.get(picked.movieId) : 0;
-                if (existing) { value = existing; ctl.set(existing); $("#eVal").textContent = existing + " / 5 (actuelle)"; }
-                sync();
+                const m = movies[el.dataset.i];
+                pickMovie(m, $("#eUser").value == state.userId ? state.ratings.get(m.movieId) : 0);
             });
         } catch { /* ignoré */ }
     });
+
+    // Sélectionne un film dans le formulaire ; si une note existe déjà => mode « modification »
+    function pickMovie(m, existing = 0) {
+        picked = m;
+        $("#ePicked").innerHTML = `<div class="picked">${m.posterUrl ? `<img src="${m.posterUrl}" alt="">` : ""}<div><strong>${esc(m.title)}</strong><br><small style="color:var(--muted)">${m.year ?? ""} · ${esc(m.genres.join(", "))}</small></div></div>`;
+        value = existing || 0;
+        ctl.set(value);
+        $("#eVal").textContent = existing ? existing + " / 5 (actuelle)" : "—";
+        $("#eTitle").textContent = existing ? "Modifier l'évaluation" : "Nouvelle évaluation";
+        $("#eSave").textContent = existing ? "Modifier la note" : "Enregistrer l'évaluation";
+        $("#eMsg").textContent = "";
+        sync();
+        if (existing) $(".panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
     $("#eUser").onchange = async e => { await selectUser(Number(e.target.value)); refreshList(); sync(); };
 
@@ -491,7 +502,7 @@ function viewEvaluate() {
         const ok = await saveRating(picked.movieId, value, Number($("#eUser").value));
         msg.className = "msg " + (ok ? "ok" : "err");
         msg.textContent = ok ? `« ${picked.title} » noté ${value}/5.` : "Échec de l'enregistrement.";
-        if (ok) refreshList();
+        if (ok) { refreshList(); $("#eTitle").textContent = "Nouvelle évaluation"; $("#eSave").textContent = "Enregistrer l'évaluation"; }
     };
 
     async function refreshList() {
@@ -506,12 +517,14 @@ function viewEvaluate() {
                     ${r.movie.posterUrl ? `<img src="${r.movie.posterUrl}" alt="" data-open>` : `<span class="ph" data-open></span>`}
                     <div class="info"><strong data-open>${esc(r.movie.title)}</strong><small>${r.movie.year ?? ""} · ${esc(r.movie.genres.slice(0, 2).join(", "))}</small></div>
                     <div>${starsHTML("small readonly")}</div>
+                    <button class="link-edit" data-edit>Modifier</button>
                     <button class="link-danger" data-del>Supprimer</button>
                 </div>`).join("");
             list.querySelectorAll(".my-item").forEach((el, i) => {
                 const r = ratings[i];
                 renderStars($(".stars", el), r.rating);
                 el.querySelectorAll("[data-open]").forEach(o => o.onclick = () => openModal(r.movie));
+                $("[data-edit]", el).onclick = () => pickMovie(r.movie, r.rating);
                 $("[data-del]", el).onclick = async () => { await removeRating(r.movieId); refreshList(); };
             });
         } catch (err) { list.innerHTML = `<p class="empty">${esc(err.message)}</p>`; }
